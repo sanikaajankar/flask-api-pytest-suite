@@ -1,4 +1,4 @@
-from app import Task, User
+from models import Task, User
 
 def test_user_registration_and_duplicate_check(client, db_session):
     """Verify successful registration and rejection of duplicate usernames."""
