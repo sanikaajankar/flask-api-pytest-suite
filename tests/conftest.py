@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy import event
-from app import create_app, db
+from app import create_app
+from models import db
 
 @pytest.fixture(scope='session')
 def app():
@@ -21,7 +22,7 @@ def db_session(app):
         connection = db.engine.connect()
         transaction = connection.begin()
         db.session.bind = connection
-        nested = connection.begin_nested()
+        connection.begin_nested()
 
         @event.listens_for(db.session, "after_transaction_end")
         def restart_savepoint(session, trans):
@@ -36,5 +37,6 @@ def db_session(app):
 
 @pytest.fixture(scope='function')
 def client(app, db_session):
-    """Provide a Flask test client bound to the rolled-back database session."""
-    return app.test_client()
+    """Provide a Flask test client bound to the rolled-back database session context."""
+    with app.test_client() as test_client:
+        yield test_client
