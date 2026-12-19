@@ -1,30 +1,11 @@
 import os
 import secrets
 from flask import Flask, jsonify, request
-from flask_login import LoginManager, UserMixin, current_user, login_required, login_user
-from flask_sqlalchemy import SQLAlchemy
+from flask_login import LoginManager, current_user, login_required, login_user
 from werkzeug.security import check_password_hash, generate_password_hash
+from models import Task, User, db
 
-db = SQLAlchemy()
 login_manager = LoginManager()
-
-class User(UserMixin, db.Model):
-    """Registered user model."""
-    __tablename__ = 'users'
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False)
-    password_hash = db.Column(db.String(256), nullable=False)
-
-class Task(db.Model):
-    """Task CRUD model owned by a user."""
-    __tablename__ = 'tasks'
-    id = db.Column(db.Integer, primary_key=True)
-    title = db.Column(db.String(200), nullable=False)
-    completed = db.Column(db.Boolean, default=False)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
-
-    def to_dict(self):
-        return {"id": self.id, "title": self.title, "completed": self.completed}
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -38,7 +19,7 @@ def create_app(test_config=None):
     """Application factory supporting custom test configurations."""
     app = Flask(__name__)
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY') or secrets.token_hex(32)
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///app.db'
+    app.config.setdefault('SQLALCHEMY_DATABASE_URI', os.getenv('DATABASE_URL', 'sqlite:///app.db'))
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     if test_config:
         app.config.update(test_config)
